@@ -1,46 +1,16 @@
-name: Build Android APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ "main" ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check and extract project ZIP
-        run: |
-          if [ ! -f "HooshmandCalculator.zip" ]; then
-            echo "ERROR: HooshmandCalculator.zip was not found in the repository root."
-            echo "Upload the new ZIP to the main branch and name it exactly HooshmandCalculator.zip."
-            exit 1
-          fi
-          unzip -o HooshmandCalculator.zip -d extracted
-          test -f extracted/HooshmandCalculator/settings.gradle
-          test -f extracted/HooshmandCalculator/app/build.gradle
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Build APK
-        working-directory: extracted/HooshmandCalculator
-        run: gradle --no-daemon assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: hooshmand-calculator-apk
-          path: extracted/HooshmandCalculator/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+- name: Check and extract project ZIP
+  shell: bash
+  run: |
+    test -f HooshmandCalculator.zip
+    mkdir -p extracted
+    if unzip -o HooshmandCalculator.zip -d extracted; then
+      echo "ZIP extracted successfully"
+    else
+      status=$?
+      if [ "$status" -gt 1 ]; then
+        exit "$status"
+      fi
+      echo "ZIP extracted with warnings"
+    fi
+    test -f extracted/app/build.gradle
+    test -f extracted/settings.gradle
