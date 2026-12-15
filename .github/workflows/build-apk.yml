@@ -1,24 +1,27 @@
-
-name: Build HooshmandCalculator APK
+name: Build Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout project
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP
+      - name: Check and extract project ZIP
         run: |
-          unzip -o HooshmandCalculator.zip -d .
-          test -d HooshmandCalculator
+          if [ ! -f "HooshmandCalculator.zip" ]; then
+            echo "ERROR: HooshmandCalculator.zip was not found in the repository root."
+            echo "Upload the new ZIP to the main branch and name it exactly HooshmandCalculator.zip."
+            exit 1
+          fi
+          unzip -o HooshmandCalculator.zip -d extracted
+          test -f extracted/HooshmandCalculator/settings.gradle
+          test -f extracted/HooshmandCalculator/app/build.gradle
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -31,28 +34,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Fix Java and Kotlin compatibility
-        working-directory: HooshmandCalculator
-        run: |
-          FILE="app/build.gradle"
-
-          if [ -f "$FILE" ]; then
-            sed -i 's/VERSION_1_8/VERSION_17/g' "$FILE"
-            sed -i "s/jvmTarget = '1.8'/jvmTarget = '17'/g" "$FILE"
-            sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' "$FILE"
-          else
-            echo "ERROR: app/build.gradle not found"
-            exit 1
-          fi
-
       - name: Build APK
-        run: |
-          gradle -p HooshmandCalculator --no-daemon clean assembleDebug
+        working-directory: extracted/HooshmandCalculator
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HooshmandCalculator-APK
-          path: HooshmandCalculator/app/build/outputs/apk/debug/app-debug.apk
+          name: hooshmand-calculator-apk
+          path: extracted/HooshmandCalculator/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 30
